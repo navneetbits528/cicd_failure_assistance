@@ -1,104 +1,201 @@
-# Intelligent CI/CD Pipeline Failure Assistant
+# CI/CD Failure Assistant
 
-A read-only diagnostic assistant that compares five classical AI agents and one local LLM agent for CI/CD pipeline failures.
+A local, read-only diagnostic application that analyzes CI/CD pipeline failures using multiple AI decision-making strategies. It compares five classical agents with a tool-enabled LLM agent, presenting their diagnoses, supporting evidence, recommended investigation steps, and confidence scores in a Streamlit interface.
 
-## Features
-- Simple Reflex, Model-Based Reflex, Goal-Based, Utility-Based, and Learning agents.
-- Local Ollama model (Qwen3) connected through LangChain tool calling.
-- Four diagnostic tools; the LLM must call at least two before producing its recommendation.
-- Shared scenario dictionary passed to every agent.
-- Streamlit UI with reasoning, evidence, confidence, verification checklist, comparison table, and JSON export.
-- Persistent Learning Agent experience in `data/experience.json`.
-- Pytest coverage for the scenarios, shared inputs, and learning persistence.
+The application is designed to help developers investigate pipeline failures systematically without making changes to source code, infrastructure, or deployments.
 
-## Requirements
-- Python 3.10 or newer
-- Ollama installed and running locally
-- Qwen3 model downloaded locally
+## Key capabilities
 
-## Setup (Windows PowerShell)
+- **Six diagnostic agents:** Simple Reflex, Model-Based Reflex, Goal-Based, Utility-Based, Learning, and LLM-based.
+- **Local LLM execution:** Uses Ollama with Qwen3, with LangChain tools for structured access to pipeline evidence.
+- **Consistent comparisons:** Every agent receives the same selected scenario data.
+- **Evidence-oriented output:** Displays likely failure category, probable cause, supporting evidence, reasoning, verification checklist, and confidence.
+- **Persistent learning history:** The Learning Agent records human-reviewed outcomes in `data/experience.json` and uses those observations in later recommendations.
+- **Interactive dashboard:** Run the agents, inspect their results, compare recommendations, record an outcome, and export results as JSON.
 
-```powershell
-# 1. Create and activate a virtual environment
-py -3.11 -m venv .venv
-.venv\Scripts\Activate.ps1
+## How it works
 
-# 2. Install Python dependencies
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+1. Select a pipeline scenario from the dashboard.
+2. The scenario's pipeline status, build logs, test results, dependency information, recent changes, and deployment health are made available to the agents.
+3. Five classical agents apply their respective decision strategies.
+4. The LLM agent uses local Ollama inference and diagnostic tools to inspect the same scenario evidence before responding.
+5. The dashboard presents the six results side by side for review.
+6. A reviewer can record whether the Learning Agent's diagnostic approach was successful. That feedback is persisted for subsequent runs.
 
-# 3. Install Ollama from https://ollama.com/download
-# Start Ollama, then download the model
-ollama pull qwen3:8b
+## Agent strategies
 
-# 4. Run the dashboard
-streamlit run app.py
+| Agent | Decision approach |
+|---|---|
+| Simple Reflex | Applies fixed condition-action rules to the current pipeline signals. |
+| Model-Based Reflex | Combines current signals with a lightweight model of pipeline stages and recent changes. |
+| Goal-Based | Selects an investigation step that advances safe pipeline recovery. |
+| Utility-Based | Uses transparent heuristics to balance diagnostic value, effort, reversibility, and operational risk. |
+| Learning | Uses human-recorded success and failure counts to adjust how cautiously it recommends investigation steps. |
+| LLM (Ollama) | Uses Qwen3 to reason over evidence returned by diagnostic tools and produce an explanatory recommendation. |
+
+The agents may produce different wording or recommendations because they use different decision mechanisms. Their outputs should be compared on the failure category, evidence, likely cause, and next investigation step.
+
+## Architecture
+
+```text
+                 +------------------------+
+                 |     Streamlit UI       |
+                 | Scenario selection     |
+                 | Results and comparison |
+                 +-----------+------------+
+                             |
+                     Shared scenario data
+                             |
+          +------------------+------------------+
+          |                  |                  |
+  +-------v--------+ +-------v--------+ +-------v--------+
+  | Classical      | | Learning       | | LLM Agent      |
+  | Agents (4)     | | Agent          | | Ollama/Qwen3   |
+  +----------------+ +-------+--------+ +-------+--------+
+                              |                  |
+                      experience.json     LangChain tools
+                                                 |
+                                         Scenario evidence
+          +--------------------------------------+
+          |
+  +-------v--------+
+  | Agent results  |
+  | Comparison     |
+  | JSON export    |
+  +----------------+
 ```
 
-Open the local URL printed by Streamlit (usually http://localhost:8501).
+## Technology stack
 
-### macOS/Linux
+- Python
+- Streamlit
+- Pandas
+- Ollama with Qwen3
+- LangChain Core and LangChain Ollama integration
+- Pytest
+
+## Prerequisites
+
+- Python 3.10 or newer
+- [Ollama](https://ollama.com/download) installed and running locally
+- A Qwen3 model downloaded in Ollama (the default dashboard model is `qwen3:8b`)
+
+A smaller Qwen3 model variant can be used on machines with limited memory. Download the variant with Ollama and enter its exact model tag in the dashboard.
+
+## Getting started
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/navneetbits528/cicd_failure_assistance.git
+cd cicd_failure_assistance
+```
+
+### 2. Create a virtual environment
+
+**Windows PowerShell**
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+**macOS/Linux**
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+### 4. Set up the local model
+
+Install and start Ollama, then pull the default model:
+
+```bash
 ollama pull qwen3:8b
+```
+
+Confirm that the model is available:
+
+```bash
+ollama list
+```
+
+### 5. Launch the application
+
+```bash
 streamlit run app.py
 ```
 
-If your computer has limited RAM, try a smaller Qwen3 variant available in your Ollama library and enter its exact tag in the dashboard's model field.
+Open the local URL printed by Streamlit, usually [http://localhost:8501](http://localhost:8501).
 
-## Run tests
+## Using the dashboard
+
+1. Choose a scenario from the scenario selector.
+2. Review the shared scenario data, if needed.
+3. Confirm the Ollama model tag in the model field.
+4. Select **Run all six agents**.
+5. Expand each agent's result to inspect its diagnosis, reasoning, evidence, checklist, and confidence.
+6. Review the comparison table and download the results as JSON.
+7. After reviewing the Learning Agent's recommendation, record whether its diagnostic approach was successful. This updates `data/experience.json`.
+
+The LLM agent requires Ollama to be running and the selected model to be available. Classical-agent results can still be produced when the LLM is unavailable.
+
+## Included scenarios
+
+| Scenario | Pipeline condition | Main diagnostic signal |
+|---|---|---|
+| A | Unit tests fail after a code change | A failing assertion associated with a recent calculation change |
+| B | Dependency installation fails | A requested package version cannot be resolved |
+| C | Tests pass but deployment checks fail | The application listens on port 8000 while the readiness probe targets port 8080 |
+| D | Failure evidence is incomplete | The available logs do not identify the failing stage |
+
+These scenarios are sample inputs for exercising the diagnostic workflow. They are not live integrations with a CI/CD provider.
+
+## Running tests
+
+Run the automated test suite from the repository root:
 
 ```bash
 pytest -v
 ```
 
-The classical-agent tests run without Ollama. To evaluate the LLM, Ollama must be running and the model must be available.
+The classical-agent tests do not require Ollama. LLM behavior should be checked separately with Ollama running and the configured model available.
 
-## Scenarios
-- A: Unit tests fail after a code change.
-- B: A pinned dependency version cannot be resolved.
-- C: Tests pass, but deployment readiness checks fail.
-- D: Ambiguous failure with incomplete evidence (extra edge-case scenario).
+## Project structure
 
-Every agent receives the same selected scenario object. The LLM receives that same object as the input to its diagnostic tools. No agent has write/deploy tools.
+```text
+cicd_failure_assistance/
+├── agents/
+│   ├── classical.py       # Five classical diagnostic agent strategies
+│   └── llm_agent.py       # Ollama LLM agent and diagnostic tools
+├── data/
+│   └── experience.json    # Persistent Learning Agent history
+├── tests/
+│   └── test_agents.py    # Automated agent tests
+├── app.py                # Streamlit dashboard
+├── scenarios.py          # Shared pipeline scenario data
+├── requirements.txt      # Python dependencies
+├── COMPARISON.md         # Agent decision comparison notes
+└── README.md
+```
 
-## Agent mechanisms
-1. **Simple Reflex:** fixed condition-action rules based on current signals.
-2. **Model-Based Reflex:** combines current signals with a lightweight model of pipeline stages and recent changes.
-3. **Goal-Based:** selects a diagnostic action that advances the goal of safe recovery.
-4. **Utility-Based:** favors high diagnostic value, low risk, and reversible actions.
-5. **Learning:** uses persisted success/failure counts by failure category. It calculates a Laplace-smoothed success estimate `(success + 1) / (total + 2)` and changes the caution level accordingly. A human reviewer records outcomes in the UI.
-6. **LLM:** Qwen3 reasons over evidence returned by LangChain tools. Tool calls and evidence are shown in the result.
+## Design considerations and limitations
 
-## Expected diagnosis guide
+- **Read-only by design:** Agents recommend investigation steps; they do not edit code, restart services, roll back releases, or deploy applications.
+- **Scenario-driven:** The current implementation analyzes the supplied scenario data. It does not connect directly to GitHub Actions, Jenkins, GitLab CI, or other CI/CD platforms.
+- **Learning requires review:** The Learning Agent uses human-entered outcome labels. It does not automatically learn from production pipeline runs.
+- **Heuristic confidence:** Confidence values from the classical agents are illustrative scores, not statistically calibrated probabilities.
+- **LLM output requires validation:** Local model responses can vary. Check recommendations against the original logs and operational context before acting.
+- **Synthetic evidence:** The included scenarios are examples and should not be treated as actual production incident data.
 
-| Scenario | Expected category | Useful next investigation |
-|---|---|---|
-| A | Test regression | Inspect failing assertion and changed function |
-| B | Dependency/build failure | Verify package registry and version constraints |
-| C | Deployment/runtime health failure | Compare readiness probe port and application listening port |
-| D | Unclassified | Collect complete logs and identify first failing stage |
+## Security
 
-## Screenshots for submission
-1. Run `streamlit run app.py`.
-2. Select scenario A, click **Run all six agents**, and capture the dashboard showing agent outputs and comparison table.
-3. Repeat for scenarios B and C.
-4. Save screenshots as:
-   - `screenshots/scenario_A.png`
-   - `screenshots/scenario_B.png`
-   - `screenshots/scenario_C.png`
-5. Optionally capture scenario D and the Learning Agent outcome update.
-
-Screenshots must be captured from your actual local run; do not use mock screenshots as proof of execution.
-
-## Test results
-The automated classical-agent tests are in `tests/test_agents.py`. Run `pytest -v` and include the terminal output in your submission. LLM execution is environment-dependent and should be demonstrated with Ollama running.
-
-## Limitations
-- Scenario evidence is synthetic and intended for an academic demonstration.
-- The Learning Agent learns from human-entered outcome labels, not automatic production feedback.
-- The utility values are transparent heuristics, not a statistically calibrated optimizer.
-- The LLM may produce different wording or conclusions across model versions. Verify recommendations against raw logs.
-- The application is advisory only and does not perform remediation.
+Do not add API keys, credentials, access tokens, private repository data, or sensitive production logs to the repository or scenario files. Review any diagnostic data before sharing it with a local model or exporting results.
